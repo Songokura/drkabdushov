@@ -117,7 +117,6 @@
     steps.forEach(function (s, i) { s.classList.toggle('is-on', i === n); });
   }
   steps.forEach(function (s, i) {
-    s.addEventListener('pointerenter', function () { if (desktop.matches && canHover) setStep(i); });
     s.addEventListener('click', function () { if (desktop.matches) setStep(i); });
   });
 
@@ -126,13 +125,16 @@
   var archLayer = $('.sc-layer--arch'), planLayer = $('.sc-layer--plan');
   var svg = $('.sc-arch'), scan = $('.sc-scan'), plan = $('#plan');
   var teeth = $$('.sc-arch .t');
-  var C = { x: 265, y: 320, rx: 205, ry: 262 };
-  var MARKS = [5, 30, 21];
+  /* зубная формула: 0-15 верхний ряд слева направо, 16-31 нижний; отмечены 46, 44, 42 */
+  var MARKS = [18, 20, 22];
   var pos = teeth.map(function (t) {
-    var m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(t.parentNode.getAttribute('transform'));
-    var x = +m[1], y = +m[2];
-    return { x: x, y: y, a: Math.atan2((y - C.y) / C.ry, (x - C.x) / C.rx) };
+    var x = +t.getAttribute('data-x'), y = +t.getAttribute('data-y'), h = +t.getAttribute('data-h');
+    return { x: x, y: y - h * 0.18, ax: x, ay: y - h };
   });
+  /* путь лампы: верхний ряд слева направо, затем нижний справа налево */
+  var ORDER = [];
+  for (var oi = 0; oi < 16; oi++) ORDER.push(oi);
+  for (oi = 31; oi >= 16; oi--) ORDER.push(oi);
   var lines = $$('.sc-arch .ln');
   var rows = $$('.plan-rows li');
   var planFt = $('.plan-ft');
@@ -156,28 +158,23 @@
       var ex = (pr.left - sr.left) * k + 12;
       var ey = (cr.top + cr.height / 2 - sr.top) * k;
       var p = pos[MARKS[i]];
-      var dx = C.x - p.x, dy = C.y - p.y, d = Math.hypot(dx, dy);
-      var sx = p.x + dx / d * 30, sy = p.y + dy / d * 30;
-      var c1x = sx + (C.x - sx) * 0.55, c1y = sy + (C.y - sy) * 0.55;
-      var path = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + (ex - Math.min(130, Math.abs(ex - sx) * 0.5 + 24)).toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+      var sx = p.ax, sy = p.ay + 30;
+      var path = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'C' + sx.toFixed(1) + ' ' + (sy + (ey - sy) * 0.75).toFixed(1) + ' ' + (sx + (ex - sx) * 0.35).toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
       ln.setAttribute('d', path);
     });
   }
 
   var orbit = { a: 0 };
-  var A0 = pos.length ? pos[8].a : 0;
   var litPrev = [];
   var introDone = false;
   function placeScan() {
     var w = svg.clientWidth, k = w / 760;
-    var a = A0 - orbit.a;
-    var x = (C.x + C.rx * Math.cos(a)) * k, y = (C.y + C.ry * Math.sin(a)) * k;
+    var f = (orbit.a / (Math.PI * 2)) % 1; if (f < 0) f += 1;
+    var q = f * ORDER.length, i0 = Math.floor(q) % ORDER.length, i1 = (i0 + 1) % ORDER.length, u = q - Math.floor(q);
+    var p0 = pos[ORDER[i0]], p1 = pos[ORDER[i1]];
+    var x = (p0.x + (p1.x - p0.x) * u) * k, y = (p0.y + (p1.y - p0.y) * u) * k;
     scan.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
-    var lit = [];
-    for (var i = 0; i < pos.length; i++) {
-      var d = Math.atan2(Math.sin(pos[i].a - a), Math.cos(pos[i].a - a));
-      if (Math.abs(d) < 0.2) lit.push(i);
-    }
+    var lit = [ORDER[u < 0.5 ? i0 : i1]];
     litPrev.forEach(function (i) { if (lit.indexOf(i) < 0) teeth[i].classList.remove('is-lit'); });
     lit.forEach(function (i) {
       if (litPrev.indexOf(i) < 0) teeth[i].classList.add('is-lit');
@@ -299,14 +296,30 @@
 
     /* шаги: активный шаг ведёт прокрутка */
     var last = -1;
+    /* одна линия на экране (55% высоты) ведёт и полосу, и активный шаг - они не расходятся */
+    var railBox = $('.steps-rail');
+    function sizeRail() {
+      var a = steps[0], b = steps[steps.length - 1];
+      railBox.style.top = a.offsetTop + 'px';
+      railBox.style.bottom = 'auto';
+      railBox.style.height = (b.offsetTop + b.offsetHeight - a.offsetTop) + 'px';
+    }
+    sizeRail();
+    window.addEventListener('resize', sizeRail);
+    function syncSteps() {
+      var line = window.innerHeight * 0.55;
+      var rb = railBox.getBoundingClientRect();
+      var f = Math.max(0, Math.min(1, (line - rb.top) / rb.height));
+      gsap.set(rail, { scaleY: f });
+      var n = 0;
+      steps.forEach(function (s, i) { if (s.getBoundingClientRect().top <= line) n = i; });
+      if (n !== last) { last = n; setStep(n); }
+    }
     var st = ScrollTrigger.create({
-      trigger: '#steps', start: 'top 62%', end: 'bottom 62%',
-      onUpdate: function (s) {
-        var n = Math.min(3, Math.floor(s.progress * 4));
-        gsap.set(rail, { scaleY: s.progress });
-        if (n !== last) { last = n; setStep(n); }
-      }
+      trigger: '#steps', start: 'top bottom', end: 'bottom top',
+      onUpdate: syncSteps, onRefresh: syncSteps
     });
+    syncSteps();
 
     return function () {
       window.removeEventListener('resize', onRes);
