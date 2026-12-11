@@ -464,7 +464,7 @@ h3{font:600 clamp(21px,1.700vw,25px)/1.2 var(--disp)}
   .hero{min-height:0}
   .hero-in{display:flex;flex-direction:column;align-items:stretch;gap:22px;padding-top:calc(var(--hdr) + 8px);padding-bottom:64px}
   .hero-grid{-webkit-mask-image:radial-gradient(120% 60% at 50% 22%,#000 0,transparent 80%);mask-image:radial-gradient(120% 60% at 50% 22%,#000 0,transparent 80%)}
-  .hero-glow--a{width:130vw;right:-15%;top:20%}
+  .hero-glow--a{width:130vw;right:-15%;top:200px}
   .scene{max-width:none;aspect-ratio:auto;justify-self:auto;container-type:normal;display:flex;flex-direction:column;gap:14px}
   .sc-layer{position:relative;inset:auto;transform:none!important}
   .sc-layer--arch{display:none}
