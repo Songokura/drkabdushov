@@ -1,4 +1,7 @@
 /* шрифты локально: Commissioner 500-600, Golos Text 400-600 (кириллица, расширенная кириллица для казахского, латиница) */
+/* запасные шрифты, подогнанные по ширине: пока грузятся woff2, строки не меняют длину и кнопки героя не прыгают */
+@font-face{font-family:"Commissioner Fallback";src:local("Arial"),local("Roboto"),local("Liberation Sans"),local("Helvetica");size-adjust:100.6%}
+@font-face{font-family:"Golos Fallback";src:local("Arial"),local("Roboto"),local("Liberation Sans"),local("Helvetica");size-adjust:106%}
 @font-face {
   font-family: 'Commissioner';
   font-style: normal;
@@ -130,8 +133,8 @@
   --hdr:84px;
   --max:1432px;
   --r:28px;
-  --disp:"Commissioner","Segoe UI",system-ui,sans-serif;
-  --text:"Golos Text","Segoe UI",system-ui,sans-serif;
+  --disp:"Commissioner","Commissioner Fallback","Segoe UI",system-ui,sans-serif;
+  --text:"Golos Text","Golos Fallback","Segoe UI",system-ui,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--hdr) + 12px)}
