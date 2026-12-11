@@ -260,12 +260,8 @@
     function introText() {
       var items = ['.kicker--hero', '.hero-lead', '.hero-btns', '.hero-txt .tlink'];
       gsap.from(items, { opacity: 0, y: 24, duration: 0.9, stagger: 0.09, delay: 0.35, clearProps: 'all' });
-      if (window.SplitText) {
-        split = new SplitText(h1, { type: 'lines', linesClass: 'h1-line' });
-        gsap.from(split.lines, { yPercent: 45, duration: 1, stagger: 0.09, delay: 0.05, onComplete: function () { if (split) { split.revert(); split = null; applyLang(curLang); } } });
-      } else {
-        gsap.from(h1, { y: 30, duration: 1 });
-      }
+      /* заголовок поднимается целиком: без SplitText текст не пересоздаётся и LCP не откладывается до конца анимации */
+      gsap.from(h1, { y: 26, duration: 1, delay: 0.05, clearProps: 'transform' });
     }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { introText(); layoutLines(); });
     else introText();
