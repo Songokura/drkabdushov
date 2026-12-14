@@ -480,7 +480,10 @@ h3{font:600 clamp(20px,1.500vw,22px)/1.2 var(--disp)}
   .sc-layer{position:relative;inset:auto;transform:none!important}
   .sc-layer--arch{display:none}
   .sc-layer--chart{display:block;overflow:hidden;border-radius:8px}
-  .sc-chart{width:100%;height:88px}
+  .sc-layer--chart{align-self:center;width:calc(100% + 2*var(--pad) - 16px);max-width:600px;margin-inline:calc(8px - var(--pad))}
+  .sc-chart{display:block;width:100%;height:auto;aspect-ratio:324/122}
+  .sc-chart .t:not(.is-m) .tc{stroke:rgba(244,239,235,.86);stroke-width:1.350;fill:rgba(244,239,235,.09)}
+  .sc-chart .t:not(.is-m) .ti{stroke:rgba(244,239,235,.45)}
   .sc-chart .tc.is-m{fill:var(--ch);stroke:var(--ch)}
   .sc-sweep{position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(217,180,142,.3),transparent);animation:sweep 5.500s var(--ease) infinite}
   @keyframes sweep{from{transform:translateX(-110%)}to{transform:translateX(560%)}}
