@@ -110,14 +110,68 @@
   });
   $$('.fld input').forEach(function (i) { i.addEventListener('input', function () { i.closest('.fld').classList.remove('is-err'); }); });
 
-  /* ---------- шаги первого визита ---------- */
+  /* ---------- шаги первого визита ----------
+     ПК: блок закреплён, четыре шага делят прокрутку поровну. Полоса доходит до номера шага ровно в тот момент,
+     когда шаг загорается и меняется картинка. Если блок не помещается по высоте - та же полоса идёт от линии 55% экрана. */
   var steps = $$('.step');
   var rail = $('.steps-rail i');
+  var vSec = $('.sec--vizit'), vWrap = $('.sec--vizit > .wrap'), stepsBox = $('#steps');
+  var V = { pin: false, top: 0, len: 0, pad: 0, h: 1, c: [] };
+  var stepNow = -2;
   function setStep(n) {
+    if (n === stepNow) return;
+    stepNow = n;
     steps.forEach(function (s, i) { s.classList.toggle('is-on', i === n); });
   }
+  function layoutSteps() {
+    if (!desktop.matches) { root.classList.remove('has-pin'); V.pin = false; stepNow = -2; return; }
+    var vh = window.innerHeight, hh = hdr.offsetHeight, wh = vWrap.offsetHeight;
+    V.h = stepsBox.offsetHeight;
+    V.c = steps.map(function (s) { return s.offsetTop + s.offsetHeight / 2; });
+    V.pad = parseFloat(getComputedStyle(vSec).paddingTop);
+    var need = vWrap.getBoundingClientRect().bottom - stepsBox.getBoundingClientRect().top;
+    V.pin = need + 40 <= vh - hh;
+    V.top = Math.round(wh + 40 <= vh - hh ? hh + (vh - hh - wh) / 2 : vh - wh - 20);
+    V.len = Math.round(vh * 1.5);
+    vSec.style.setProperty('--vt', V.top + 'px');
+    vSec.style.setProperty('--vl', V.len + 'px');
+    root.classList.toggle('has-pin', V.pin);
+    syncSteps();
+  }
+  function syncSteps() {
+    if (!desktop.matches) return;
+    var vh = window.innerHeight, top = stepsBox.getBoundingClientRect().top, y, n = 0;
+    if (top > vh * 0.7) { setStep(-1); rail.style.transform = 'scaleY(0)'; return; }
+    if (V.pin) {
+      var p = Math.max(0, Math.min(1, (V.top - V.pad - vSec.getBoundingClientRect().top) / V.len));
+      n = Math.min(3, Math.floor(p * 4));
+      y = V.c[n] + (p * 4 - n) * ((n < 3 ? V.c[n + 1] : V.h) - V.c[n]);
+    } else {
+      y = Math.max(V.c[0], Math.min(V.h, vh * 0.55 - top));
+      V.c.forEach(function (c, i) { if (c <= y + 0.5) n = i; });
+    }
+    rail.style.transform = 'scaleY(' + (y / V.h).toFixed(4) + ')';
+    setStep(n);
+  }
+  var stepsTick = false;
+  window.addEventListener('scroll', function () {
+    if (stepsTick) return;
+    stepsTick = true;
+    requestAnimationFrame(function () { stepsTick = false; syncSteps(); });
+  }, { passive: true });
+  window.addEventListener('resize', layoutSteps);
+  afterLang.push(function () { layoutSteps(); if (window.ScrollTrigger) ScrollTrigger.refresh(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSteps);
+  layoutSteps();
   steps.forEach(function (s, i) {
-    s.addEventListener('click', function () { if (desktop.matches) setStep(i); });
+    s.addEventListener('click', function () {
+      if (!desktop.matches) return;
+      var y = V.pin
+        ? window.scrollY + vSec.getBoundingClientRect().top + V.pad - V.top + V.len * (i + 0.12) / 4
+        : window.scrollY + stepsBox.getBoundingClientRect().top + V.c[i] - window.innerHeight * 0.55 + 4;
+      if (lenis) lenis.scrollTo(y, { duration: 0.9 });
+      else window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+    });
   });
 
   /* ---------- сцена героя ---------- */
@@ -294,41 +348,13 @@
     window.addEventListener('resize', onRes);
     afterLang.push(onRes);
 
-    /* шаги: активный шаг ведёт прокрутка */
-    var last = -1;
-    /* одна линия на экране (55% высоты) ведёт и полосу, и активный шаг - они не расходятся */
-    var railBox = $('.steps-rail');
-    function sizeRail() {
-      var a = steps[0], b = steps[steps.length - 1];
-      railBox.style.top = a.offsetTop + 'px';
-      railBox.style.bottom = 'auto';
-      railBox.style.height = (b.offsetTop + b.offsetHeight - a.offsetTop) + 'px';
-    }
-    sizeRail();
-    window.addEventListener('resize', sizeRail);
-    function syncSteps() {
-      var line = window.innerHeight * 0.55;
-      var rb = railBox.getBoundingClientRect();
-      var f = Math.max(0, Math.min(1, (line - rb.top) / rb.height));
-      gsap.set(rail, { scaleY: f });
-      var n = 0;
-      steps.forEach(function (s, i) { if (s.getBoundingClientRect().top <= line) n = i; });
-      if (n !== last) { last = n; setStep(n); }
-    }
-    var st = ScrollTrigger.create({
-      trigger: '#steps', start: 'top bottom', end: 'bottom top',
-      onUpdate: syncSteps, onRefresh: syncSteps
-    });
-    syncSteps();
-
     return function () {
       window.removeEventListener('resize', onRes);
       if (move) hero.removeEventListener('pointermove', move);
       if (orbitLoop) orbitLoop.kill();
-      tl.kill(); vis.kill(); st.kill();
+      tl.kill(); vis.kill();
       gsap.set([archLayer, planLayer, svg, plan, rows, planFt, '.hero-txt', '.hero-bg', teeth], { clearProps: 'all' });
       hero.classList.remove('hero--fit');
-      steps.forEach(function (s) { s.classList.remove('is-on'); });
     };
   });
 
@@ -344,13 +370,14 @@
 
   /* --- появление блоков --- */
   if (!reduce) {
-    var groups = ['.sec-hd > *', '.svc', '.pay', '.fact', '.doc-txt', '.doc-list h3', '.kon-list > div', '.kon-btns .btn', '.zap-card', '.lic-doc', '.steps-cta', '.pay-cta', '.sec > .wrap > .tlink', '.ftr-in > *'];
+    var groups = ['.sec-hd > *', '.svc', '.pay', '.fact', '.doc > p, .doc > h3', '.doc-about', '.kon-list > div', '.kon-btns .btn', '.zap-card', '.lic-doc', '.steps-cta', '.pay-cta', '.sec > .wrap > .tlink', '.ftr-in > *'];
     if (!desktop.matches) groups.push('.step-txt');
     var els = $$(groups.join(','));
-    gsap.set(els, { opacity: 0, y: 28 });
+    /* transition из CSS на время появления выключен: иначе он догоняет каждый кадр и блоки приезжают с опозданием */
+    gsap.set(els, { opacity: 0, y: 28, transition: 'none' });
     ScrollTrigger.batch(els, {
       start: 'top 90%', once: true,
-      onEnter: function (b) { gsap.to(b, { opacity: 1, y: 0, duration: 0.9, stagger: 0.07, overwrite: true, clearProps: 'transform' }); }
+      onEnter: function (b) { gsap.to(b, { opacity: 1, y: 0, duration: 0.9, stagger: 0.07, overwrite: true, clearProps: 'transform,transition,opacity' }); }
     });
 
     /* рамка фото растёт из ячейки */
@@ -361,7 +388,7 @@
         scrollTrigger: { trigger: f, start: 'top 88%', once: true }
       });
       var img = f.querySelector('img');
-      if (img) gsap.fromTo(img, { scale: 1.18 }, { scale: 1, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: f, start: 'top 88%', once: true } });
+      if (img) gsap.fromTo(img, { scale: 1.18, transition: 'none' }, { scale: 1, duration: 1.4, ease: 'power3.out', clearProps: 'transform,transition', scrollTrigger: { trigger: f, start: 'top 88%', once: true } });
     });
 
     /* лёгкий параллакс фона тёмной секции */
