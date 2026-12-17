@@ -285,7 +285,7 @@ h3{font:600 clamp(20px,1.500vw,22px)/1.2 var(--disp)}
 .step.is-on .step-media{z-index:2;opacity:1;clip-path:inset(0 0 0 0 round 28px);transition:clip-path .6s var(--ease),opacity .15s linear}
 .step-media img,.step-media svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .step-media img{object-position:50% 20%}
-.step[data-step="1"] .step-media img{object-position:50% 3%}
+.step[data-step="1"] .step-media img{object-position:47% 30%}
 .steps-cta{padding:24px 0 0 36px}
 /* рисунок шага 1: вопрос, ответ, стрелка часов проходит 5 минут вместе с сектором, галочка */
 .dr{stroke-dasharray:1 1.1;stroke-dashoffset:1.05}
