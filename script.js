@@ -174,98 +174,28 @@
     });
   });
 
-  /* ---------- сцена героя ---------- */
-  var hero = $('#hero'), scene = $('#scene');
-  var archLayer = $('.sc-layer--arch'), planLayer = $('.sc-layer--plan');
-  var svg = $('.sc-arch'), scan = $('.sc-scan'), plan = $('#plan');
-  var teeth = $$('.sc-arch .t');
-  /* зубная формула: 0-15 верхний ряд слева направо, 16-31 нижний; отмечены 46, 44, 42 */
-  var MARKS = [18, 20, 22];
-  var pos = teeth.map(function (t) {
-    var x = +t.getAttribute('data-x'), y = +t.getAttribute('data-y'), h = +t.getAttribute('data-h');
-    return { x: x, y: y - h * 0.18, ax: x, ay: y - h };
-  });
-  /* путь лампы: верхний ряд слева направо, затем нижний справа налево */
-  var ORDER = [];
-  for (var oi = 0; oi < 16; oi++) ORDER.push(oi);
-  for (oi = 31; oi >= 16; oi--) ORDER.push(oi);
-  var lines = $$('.sc-arch .ln');
-  var rows = $$('.plan-rows li');
-  var planFt = $('.plan-ft');
-  $$('.sc-arch .ln-dot').forEach(function (d) { d.remove(); });
+  /* ---------- сцена героя: рисунок зубов ----------
+     появление, покачивание, блик и искры - CSS-анимации (работают и на телефоне без GSAP);
+     здесь только глубина по курсору и уход героя при прокрутке на ПК */
+  var hero = $('#hero');
+  var artLayer = $('.sc-layer--art'), planLayer = $('.sc-layer--plan');
+  var plan = $('#plan');
 
   function fitHero() {
     var fit = desktop.matches && window.innerHeight >= 620 && hero.offsetHeight <= window.innerHeight + 2;
     hero.classList.toggle('hero--fit', fit);
   }
 
-  function layoutLines() {
-    if (!desktop.matches) return;
-    var sr = svg.getBoundingClientRect();
-    if (!sr.width) return;
-    var k = 760 / sr.width;
-    var pr = plan.getBoundingClientRect();
-    lines.forEach(function (ln, i) {
-      var cell = rows[i] && rows[i].querySelector('.cell');
-      if (!cell) return;
-      var cr = cell.getBoundingClientRect();
-      var ex = (pr.left - sr.left) * k + 12;
-      var ey = (cr.top + cr.height / 2 - sr.top) * k;
-      var p = pos[MARKS[i]];
-      var sx = p.ax, sy = p.ay + 30;
-      var path = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'C' + sx.toFixed(1) + ' ' + (sy + (ey - sy) * 0.75).toFixed(1) + ' ' + (sx + (ex - sx) * 0.35).toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
-      ln.setAttribute('d', path);
-    });
-  }
-
-  var orbit = { a: 0 };
-  var litPrev = [];
-  var introDone = false;
-  function placeScan() {
-    var w = svg.clientWidth, k = w / 760;
-    var f = (orbit.a / (Math.PI * 2)) % 1; if (f < 0) f += 1;
-    var q = f * ORDER.length, i0 = Math.floor(q) % ORDER.length, i1 = (i0 + 1) % ORDER.length, u = q - Math.floor(q);
-    var p0 = pos[ORDER[i0]], p1 = pos[ORDER[i1]];
-    var x = (p0.x + (p1.x - p0.x) * u) * k, y = (p0.y + (p1.y - p0.y) * u) * k;
-    scan.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
-    var lit = [ORDER[u < 0.5 ? i0 : i1]];
-    litPrev.forEach(function (i) { if (lit.indexOf(i) < 0) teeth[i].classList.remove('is-lit'); });
-    lit.forEach(function (i) {
-      if (litPrev.indexOf(i) < 0) teeth[i].classList.add('is-lit');
-      if (!introDone) { var m = MARKS.indexOf(i); if (m > -1) mark(m); }
-    });
-    litPrev = lit;
-  }
-  var marked = {};
-  function mark(m) {
-    if (marked[m]) return;
-    marked[m] = true;
-    var t = teeth[MARKS[m]];
-    t.classList.add('is-m');
-    if (!hasGsap) return;
-    gsap.fromTo(t, { scale: 1.35 }, { scale: 1, duration: 0.6, ease: 'back.out(2)', transformOrigin: '50% 50%' });
-    gsap.to(lines[m], { strokeDashoffset: 0, duration: 0.9, ease: 'power2.out' });
-    gsap.to(rows[m], { opacity: 1, x: 0, duration: 0.5, delay: 0.55, ease: 'power2.out' });
-    if (m === MARKS.length - 1) gsap.to(planFt, { opacity: 1, y: 0, duration: 0.5, delay: 1, ease: 'power2.out' });
-  }
-
-  teeth.forEach(function (t) {
-    t.addEventListener('click', function () {
-      if (MARKS.indexOf(+t.getAttribute('data-i')) > -1) return;
-      t.classList.toggle('is-m');
-    });
-  });
-
-  function showAllStatic() {
-    MARKS.forEach(function (i) { teeth[i].classList.add('is-m'); });
-    introDone = true;
+  /* анимации героя на паузе, когда он ушёл с экрана (экономит батарею телефона) */
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { hero.classList.toggle('is-off', !en[0].isIntersecting); }).observe(hero);
   }
 
   /* ---------- без GSAP страница остаётся рабочей ---------- */
   if (!hasGsap) {
-    showAllStatic(); layoutLines(); fitHero();
+    fitHero();
     $$('.months i').forEach(function (i) { i.classList.add('on'); });
-    window.addEventListener('resize', function () { layoutLines(); fitHero(); });
+    window.addEventListener('resize', fitHero);
     return;
   }
 
@@ -285,75 +215,37 @@
 
   /* --- герой: десктоп --- */
   mm.add('(min-width: 901px)', function () {
-    fitHero(); layoutLines();
-    if (reduce) { showAllStatic(); return; }
+    fitHero();
+    if (reduce) return;
 
-    gsap.set(lines, { strokeDashoffset: 1 });
-    gsap.set(rows, { opacity: 0, x: -14 });
-    gsap.set(planFt, { opacity: 0, y: 10 });
-    var orbitLoop = null;
-
-    var tl = gsap.timeline({ delay: 0.15 });
-    tl.from('.sc-guides', { opacity: 0, scale: 0.9, transformOrigin: '50% 50%', duration: 1.2 }, 0)
-      .from(teeth, { opacity: 0, scale: 0.4, transformOrigin: '50% 50%', duration: 0.5, stagger: 0.028, ease: 'back.out(1.6)' }, 0.1)
-      .from(plan, { opacity: 0, y: 40, scale: 0.96, duration: 1 }, 0.5)
-      .to(scan, { opacity: 1, duration: 0.4 }, 1.0)
-      .to(orbit, { a: Math.PI * 2, duration: 3.4, ease: 'power1.inOut', onUpdate: placeScan }, 1.0)
-      .add(function () {
-        introDone = true;
-        MARKS.forEach(function (_, m) { mark(m); });
-        orbitLoop = gsap.to(orbit, { a: '+=' + Math.PI * 2, duration: 18, ease: 'none', repeat: -1, onUpdate: placeScan });
-      });
-
-    /* заголовок по строкам */
-    var split = null;
-    var h1 = $('.hero-h1');
-    function introText() {
-      var items = ['.kicker--hero', '.hero-lead', '.hero-btns', '.hero-txt .tlink'];
-      gsap.from(items, { opacity: 0, y: 24, duration: 0.9, stagger: 0.09, delay: 0.35, clearProps: 'all' });
-      /* заголовок поднимается целиком: без SplitText текст не пересоздаётся и LCP не откладывается до конца анимации */
-      gsap.from(h1, { y: 26, duration: 1, delay: 0.05, clearProps: 'transform' });
-    }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { introText(); layoutLines(); });
-    else introText();
+    gsap.from(['.kicker--hero', '.hero-h1', '.hero-lead', '.hero-btns', '.hero-txt .tlink'], { opacity: 0, y: 24, duration: 0.9, stagger: 0.08, delay: 0.1, clearProps: 'all' });
 
     /* глубина по курсору */
     var move = null;
     if (canHover) {
-      var ax = gsap.quickTo(archLayer, 'x', { duration: 0.9, ease: 'power3.out' }), ay = gsap.quickTo(archLayer, 'y', { duration: 0.9, ease: 'power3.out' });
-      var px = gsap.quickTo(planLayer, 'x', { duration: 0.9, ease: 'power3.out' }), py = gsap.quickTo(planLayer, 'y', { duration: 0.9, ease: 'power3.out' });
+      var ax = gsap.quickTo(artLayer, 'x', { duration: 0.9 }), ay = gsap.quickTo(artLayer, 'y', { duration: 0.9 });
+      var px = gsap.quickTo(planLayer, 'x', { duration: 0.9 }), py = gsap.quickTo(planLayer, 'y', { duration: 0.9 });
       move = function (e) {
         var nx = e.clientX / window.innerWidth - 0.5, ny = e.clientY / window.innerHeight - 0.5;
-        ax(nx * -10); ay(ny * -10); px(nx * 18); py(ny * 18);
+        ax(nx * -12); ay(ny * -12); px(nx * 18); py(ny * 18);
       };
       hero.addEventListener('pointermove', move);
     }
 
     /* уход героя под лист страницы */
     var out = gsap.timeline({ scrollTrigger: { trigger: '.sheet', start: 'top bottom', end: 'top top', scrub: true } });
-    out.to(svg, { rotate: -14, scale: 0.9, opacity: 0.35, transformOrigin: '35% 50%', ease: 'none' }, 0)
-       .to(plan, { yPercent: 28, ease: 'none' }, 0)
-       .to('.hero-txt', { y: -60, opacity: 0.25, ease: 'none' }, 0)
-       .to('.hero-bg', { opacity: 0.4, ease: 'none' }, 0);
+    out.to('.sc-art', { scale: 0.92, opacity: 0.4, transformOrigin: '50% 40%', ease: 'none' }, 0)
+       .to(plan, { yPercent: 24, ease: 'none' }, 0)
+       .to('.hero-txt', { y: -60, opacity: 0.25, ease: 'none' }, 0);
 
-    var vis = ScrollTrigger.create({
-      trigger: hero, start: 'top bottom', end: 'bottom top',
-      onToggle: function (s) {
-        if (orbitLoop) { s.isActive ? orbitLoop.play() : orbitLoop.pause(); }
-        hero.classList.toggle('is-off', !s.isActive);
-      }
-    });
-
-    var onRes = function () { fitHero(); layoutLines(); placeScan(); };
-    window.addEventListener('resize', onRes);
-    afterLang.push(onRes);
+    window.addEventListener('resize', fitHero);
+    afterLang.push(fitHero);
 
     return function () {
-      window.removeEventListener('resize', onRes);
+      window.removeEventListener('resize', fitHero);
       if (move) hero.removeEventListener('pointermove', move);
-      if (orbitLoop) orbitLoop.kill();
-      tl.kill(); vis.kill();
-      gsap.set([archLayer, planLayer, svg, plan, rows, planFt, '.hero-txt', '.hero-bg', teeth], { clearProps: 'all' });
+      out.kill();
+      gsap.set([artLayer, planLayer, '.sc-art', plan, '.hero-txt'], { clearProps: 'all' });
       hero.classList.remove('hero--fit');
     };
   });
@@ -361,11 +253,6 @@
   /* --- герой: телефон --- */
   mm.add('(max-width: 900px)', function () {
     hero.classList.remove('hero--fit');
-    if (reduce) return;
-    gsap.from('.sc-chart .tc', { opacity: 0, y: 8, duration: 0.4, stagger: { each: 0.018, from: 'start' } });
-    gsap.from('.plan', { opacity: 0, y: 20, duration: 0.8, delay: 0.3 });
-    gsap.from('.plan-rows li, .plan-ft', { opacity: 0, x: -10, duration: 0.5, stagger: 0.12, delay: 0.6 });
-    gsap.from('.hero-txt > *', { opacity: 0, y: 20, duration: 0.8, stagger: 0.08, delay: 0.3 });
   });
 
   /* --- появление блоков --- */
@@ -415,7 +302,7 @@
     });
   });
 
-  window.addEventListener('load', function () { ScrollTrigger.refresh(); layoutLines(); fitHero(); });
+  window.addEventListener('load', function () { ScrollTrigger.refresh(); fitHero(); });
 })();
 
 /* липкая панель прячется, пока на экране кнопки героя (иначе перекрывает их на телефоне) */
@@ -431,9 +318,12 @@
 (function () {
   if (!('IntersectionObserver' in window)) return;
   var mq = window.matchMedia('(max-width: 900px)');
+  var steps = document.querySelectorAll('.step');
+  /* первый шаг размечен включённым для ПК; на телефоне его рисунок должен сыграть, когда до него дошли */
+  if (mq.matches) steps.forEach(function (st) { st.classList.toggle('is-on', false); });
   var io = new IntersectionObserver(function (en) {
     if (!mq.matches) return;
     en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-on'); });
-  }, { threshold: 0.45 });
-  document.querySelectorAll('.step').forEach(function (s) { io.observe(s); });
+  }, { threshold: 0, rootMargin: '0px 0px -30% 0px' });
+  steps.forEach(function (st) { io.observe(st); });
 })();
