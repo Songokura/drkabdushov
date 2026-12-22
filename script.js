@@ -93,6 +93,18 @@
     history.replaceState(null, '', id === '#top' ? location.pathname + location.search : id);
   });
 
+  /* ---------- конверсии Google Ads ---------- */
+  function fireConv(key) {
+    if (typeof window.gtag_report_conversion !== 'function' || !window.AW_CONV) return;
+    var sendTo = window.AW_CONV[key];
+    if (sendTo) window.gtag_report_conversion(undefined, sendTo);
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"], a[href*="wa.me"]') : null;
+    if (!a) return;
+    fireConv(a.getAttribute('href').indexOf('tel:') === 0 ? 'phone' : 'contact');
+  });
+
   /* ---------- форма: заявка уходит в WhatsApp ---------- */
   var form = $('#form');
   form.addEventListener('submit', function (e) {
@@ -106,6 +118,7 @@
     if (!okP) { phone.focus(); return; }
     var svc = form.elements.service.value || 'Нужна консультация';
     var text = 'Здравствуйте! Заявка с сайта. Имя: ' + name.value.trim() + '. Телефон: ' + phone.value.trim() + '. Услуга: ' + svc + '.';
+    fireConv('form');
     window.open('https://wa.me/77004320210?text=' + encodeURIComponent(text), '_blank', 'noopener');
   });
   $$('.fld input').forEach(function (i) { i.addEventListener('input', function () { i.closest('.fld').classList.remove('is-err'); }); });
