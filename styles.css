@@ -440,7 +440,7 @@ h3{font:600 clamp(20px,1.500vw,22px)/1.2 var(--disp)}
 
 /* ---------- подвал ---------- */
 .ftr{position:relative;z-index:2;background:var(--g0);color:rgba(244,239,235,.75);font-size:16px;padding:48px 0 40px}
-.ftr-in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) auto;gap:24px 48px;align-items:start}
+.ftr-in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) auto;gap:24px 48px;align-items:start;padding-bottom:32px}
 .logo--ftr{width:200px;color:var(--lt);margin-bottom:14px}
 .ftr-list li+li{margin-top:6px}
 .ftr-ig{display:inline-flex;align-items:center;gap:10px;color:var(--lt);font-weight:500;min-height:44px}
