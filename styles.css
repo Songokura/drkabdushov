@@ -444,7 +444,6 @@ h3{font:600 clamp(20px,1.500vw,22px)/1.2 var(--disp)}
 .logo--ftr{width:200px;color:var(--lt);margin-bottom:14px}
 .ftr-list li+li{margin-top:6px}
 .ftr-ig{display:inline-flex;align-items:center;gap:10px;color:var(--lt);font-weight:500;min-height:44px}
-.ftr-warn{grid-column:1/-1;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);font-size:15px;letter-spacing:.02em;text-transform:uppercase;color:rgba(244,239,235,.55)}
 
 /* ---------- липкая панель ---------- */
 .mbar{display:none}
@@ -661,7 +660,6 @@ p{text-wrap:pretty}
 .ftr{background:var(--sand);color:var(--mut)}
 .logo--ftr{color:var(--ink)}
 .ftr-ig{color:var(--ink)}
-.ftr-warn{border-top-color:var(--line);color:rgba(29,27,31,.55)}
 .as-credit{border-top-color:var(--line)}
 
 /* телефон: рисунок полосой сверху, текст и кнопки в первом экране, лист плана ниже */
